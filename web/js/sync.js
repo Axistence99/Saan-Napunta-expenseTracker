@@ -30,15 +30,20 @@
 
   /** Newest `updatedAt` wins. Tombstones are records too, so deletes propagate. */
   function mergeLedgers(local, remote) {
-    const byId = new Map();
-    const take = (entry) => {
+    const entriesById = new Map();
+
+    function keepNewestEntry(entry) {
       if (!entry || !entry.id) return;
-      const existing = byId.get(entry.id);
-      if (!existing || stamp(entry) > stamp(existing)) byId.set(entry.id, entry);
-    };
-    local.forEach(take);
-    remote.forEach(take);
-    return purgeTombstones([...byId.values()]);
+
+      const existingEntry = entriesById.get(entry.id);
+      if (!existingEntry || stamp(entry) > stamp(existingEntry)) {
+        entriesById.set(entry.id, entry);
+      }
+    }
+
+    local.forEach(keepNewestEntry);
+    remote.forEach(keepNewestEntry);
+    return purgeTombstones([...entriesById.values()]);
   }
 
   /** Returns the timestamp used to order competing versions of one record. */
@@ -47,20 +52,28 @@
   }
 
   /** Drops expired tombstones so the ledger cannot grow without bound. */
-  function purgeTombstones(list) {
-    const cutoff = Date.now() - TOMBSTONE_TTL_DAYS * 86400000;
-    return list.filter((entry) => !(entry.deleted && stamp(entry) < cutoff));
+  function purgeTombstones(entries) {
+    const millisecondsPerDay = 86400000;
+    const cutoff = Date.now() - TOMBSTONE_TTL_DAYS * millisecondsPerDay;
+    return entries.filter((entry) => {
+      const isExpiredTombstone = entry.deleted && stamp(entry) < cutoff;
+      return !isExpiredTombstone;
+    });
   }
 
-  /** True when the two ledgers are byte-identical in the fields that matter. */
-  function sameLedger(a, b) {
-    if (a.length !== b.length) return false;
-    const key = (list) =>
-      list
-        .map((e) => `${e.id}:${stamp(e)}:${e.deleted ? 1 : 0}`)
-        .sort()
-        .join("|");
-    return key(a) === key(b);
+  function ledgerComparisonKey(entries) {
+    const recordKeys = entries.map((entry) => {
+      const deletedFlag = entry.deleted ? 1 : 0;
+      return `${entry.id}:${stamp(entry)}:${deletedFlag}`;
+    });
+    recordKeys.sort();
+    return recordKeys.join("|");
+  }
+
+  /** True when the two ledgers have matching IDs, timestamps, and deletion flags. */
+  function sameLedger(firstLedger, secondLedger) {
+    if (firstLedger.length !== secondLedger.length) return false;
+    return ledgerComparisonKey(firstLedger) === ledgerComparisonKey(secondLedger);
   }
 
   /* ==========================================================
@@ -145,6 +158,25 @@
           remoteListener = null;
         };
       }
+    };
+  }
+
+  /* ==========================================================
+     Adapter: offline only
+     Public deployments use this adapter when Firebase is not configured. Unlike the
+     local demo adapter, it cannot imitate Google authentication or cloud backup.
+     ========================================================== */
+
+  function createOfflineAdapter() {
+    return {
+      id: "offline",
+      label: "Offline only",
+      async restore() { return null; },
+      async signIn() { throw new Error("Cloud sign-in is not configured"); },
+      async signOut() {},
+      async pull() { return []; },
+      async push(_user, entries) { return entries; },
+      subscribe() { return () => {}; }
     };
   }
 
@@ -250,11 +282,23 @@
      Engine
      ========================================================== */
 
+  function selectAdapter() {
+    if (global.SAAN_FIREBASE_CONFIG) {
+      return createFirebaseAdapter(global.SAAN_FIREBASE_CONFIG);
+    }
+
+    const isLocalHost = ["localhost", "127.0.0.1"].includes(global.location.hostname);
+    const isDemoEnabled = global.SAAN_ENABLE_DEMO_SYNC === true;
+    if (isLocalHost || isDemoEnabled) {
+      return createMockAdapter();
+    }
+
+    return createOfflineAdapter();
+  }
+
   /** Creates the adapter-independent authentication, merge, queue and retry controller. */
   function createEngine() {
-    const adapter = global.SAAN_FIREBASE_CONFIG
-      ? createFirebaseAdapter(global.SAAN_FIREBASE_CONFIG)
-      : createMockAdapter();
+    const adapter = selectAdapter();
 
     const listeners = new Set();
     let hooks = { readLocal: () => [], writeLocal: async () => {} };

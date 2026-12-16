@@ -1,58 +1,83 @@
 # Privacy Policy — Saan Napunta?
 
-Saan Napunta? is a personal expense tracker that works entirely offline.
+Saan Napunta? is an offline-first personal expense tracker. Core tracking works without an account or network connection. Optional cloud synchronization is available only when the deployment owner configures Firebase and the user chooses to sign in.
 
-## What is collected
+## Analytics and advertising
 
-Nothing is collected. There is no account, no server, no analytics, no advertising SDK,
-and no crash reporting.
+The application contains no advertising SDK, behavioral analytics, cross-site tracking, or crash-reporting service. GitHub Pages, the browser, an app store, or an optional authentication provider may maintain their own operational logs under their own policies.
 
-## What you enter
+## Information entered by the user
 
-During setup the app asks for a first name, last name, birthdate, province, sex at birth and
-occupation. Every field except the first name is optional, and the whole step can be skipped.
-This information is used only to personalise the app on your own device. It is never
-transmitted, never used for advertising or profiling, and is not included in the optional
-sync (only expenses sync).
+The app can store:
 
-## Where your data lives
+- First and last name
+- Optional birthdate
+- Province
+- Optional sex at birth
+- Occupation
+- Expense amount, category, item, description, date, and spending time
+- Budget values and theme/settings preferences
+- Optional receipt photos
 
-- **Web build:** expenses, budget and currency preference are stored in your browser's
-  `localStorage` under the keys `saan-napunta-entries` and `saan-napunta-config`.
-- **Android build:** the same data is stored in the app's private `SharedPreferences`
-  file (`saan_napunta_prefs`), readable only by this app.
+Birthdate and sex at birth are not required for expense tracking. Profile fields remain local and are excluded from the current ledger synchronization format.
 
-## If you sign in (optional)
+## Local storage
 
-Saan Napunta? works fully without an account. If you choose to sign in with Google to sync
-between devices:
+### Web/PWA
 
-- **What is stored:** your expense records (amount, category, note, date), plus the account
-  identifier and email address supplied by Google.
-- **Where:** a single private document tied to your account, readable only by you.
-- **What is never collected:** contacts, location, device identifiers, advertising IDs,
-  browsing history, or analytics of any kind.
-- **Deletion:** *Settings → Erase all data* removes the ledger from the device and from the
-  synced copy; *Sign out* disconnects the account. See
-  [delete-data.html](web/delete-data.html) for the full procedure, including how to request
-  deletion by email.
+The browser stores data under this site's origin using:
 
-Signing out never deletes the data on your device.
+- `saan-napunta-entries` — expense ledger and deletion tombstones
+- `saan-napunta-config` — profile, budgets, theme, and preferences
+- `saan-napunta-media` — compressed receipt photos
+- Firebase-managed browser storage only when real Firebase sign-in is configured and used
+
+Browser storage is not encrypted by the application. Anyone with access to the unlocked browser profile or device may be able to inspect it. Clearing site data, using private browsing, browser storage eviction, or changing to a different domain can remove or isolate this data.
+
+### Native Android prototype
+
+The Android prototype stores its ledger and preferences in the app-private `SharedPreferences` file `saan_napunta_prefs`. Android system backup is disabled for the application. The optional daily reminder reads only the local ledger to decide whether a generic notification is needed.
+
+## Optional Google sign-in and synchronization
+
+When Firebase is not configured, public deployments remain offline-only and do not imitate Google authentication. If Firebase is configured and the user signs in, the app may process:
+
+- Firebase user ID
+- Google display name and email address
+- Expense ledger fields and synchronization timestamps
+- Deletion tombstones used to synchronize removals
+
+Receipt photos and profile fields are excluded from the current synchronization payload. Firestore access must be protected by rules requiring `request.auth.uid` to match the ledger document ID.
+
+Signing out stops synchronization but does not delete local data. Erasing all data removes local expense content and, after synchronization, replaces cloud expense content with deletion tombstones that contain no amount, category, item, or description.
 
 ## Permissions
 
-The Android app declares no permissions in the offline build. If optional sync is enabled it
-requires `INTERNET` and nothing else. It does not access the internet, contacts,
-storage, location, or the camera.
+### Web/PWA
 
-## Sharing
+The browser may request permission only when a feature needs it, such as choosing/capturing a receipt image or enabling a browser capability. PWA installation itself does not grant access to contacts, location, or advertising identifiers.
 
-Data leaves the device only when you explicitly tap **Export CSV** and choose a
-destination app yourself.
+### Android
 
-## Deleting your data
+The native Android prototype declares:
 
-Use **Settings → Erase all data**, or uninstall the app / clear site data.
-Deletion is immediate and irreversible.
+- `POST_NOTIFICATIONS` — requested on Android 13+ only after the user enables reminders
+- `RECEIVE_BOOT_COMPLETED` — restores a reminder the user already enabled after reboot
 
-Questions: open an issue on the repository.
+The reminder is disabled by default. Its notification is generic and does not include an expense amount or budget. The current native prototype does not request contacts or location permissions.
+
+## Data sharing
+
+The app does not sell personal information. Data leaves the device only through an explicitly enabled synchronization provider or when the user intentionally shares/copies information using operating-system features.
+
+## Deleting data
+
+Use **Settings → Erase all data**, uninstall the native app, or clear browser site data. If signed in, allow synchronization to complete so deletion tombstones reach the cloud ledger, then sign out. See [web/delete-data.html](web/delete-data.html) for additional instructions.
+
+## Security limitations
+
+This is an active development build. Local browser data and Android SharedPreferences are not application-level encrypted. Users should protect their device and browser profile with operating-system security controls and avoid entering information they do not want stored locally.
+
+## Questions and security reports
+
+For ordinary privacy questions, open a repository issue without including private financial data. For vulnerabilities, follow [SECURITY.md](SECURITY.md) and do not publish exploit details in a public issue.

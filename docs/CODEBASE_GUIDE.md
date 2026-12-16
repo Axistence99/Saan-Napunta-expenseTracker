@@ -50,7 +50,7 @@ saan-napunta/
             └── res/
                 ├── drawable/    ic_launcher, splash_background, card_background, fab_background
                 ├── values/      colors.xml, strings.xml, themes.xml
-                └── xml/         backup_rules.xml
+                └── xml/         data-extraction exclusions, shortcuts and widget metadata
 ```
 
 ### Golden rule
@@ -392,7 +392,7 @@ battery in the background.
 - `drawable/` — `ic_launcher` (vector), `splash_background` (gradient), `card_background`
   (22 dp rounded, hairline stroke), `fab_background` (orange oval gradient), and nine
   `ic_cat_*.xml` category icons (24 dp stroke vectors, tinted at runtime).
-- `xml/backup_rules.xml` — includes only the app's own prefs file.
+- Android automatic backup is disabled so the private expense ledger is not copied by system backup.
 
 ---
 
