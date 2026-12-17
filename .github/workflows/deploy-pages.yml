@@ -28,7 +28,7 @@ jobs:
     steps:
       # Make repository files available to all following commands.
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Inline the authoritative CSS and JavaScript sources into web/index.html.
       - name: Rebuild standalone web build
