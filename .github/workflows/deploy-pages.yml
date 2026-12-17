@@ -36,7 +36,7 @@ jobs:
 
       # Ask GitHub to prepare metadata and routing for this Pages site.
       - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       # Package the complete static web directory as the Pages artifact.
       - name: Upload web artifact
