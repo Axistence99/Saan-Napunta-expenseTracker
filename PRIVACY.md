@@ -18,6 +18,7 @@ The app can store:
 - Expense amount, category, item, description, date, and spending time
 - Budget values and theme/settings preferences
 - Optional receipt photos
+- Saved purchase templates (item, amount, category, and description)
 
 Birthdate and sex at birth are not required for expense tracking. Profile fields remain local and are excluded from the current ledger synchronization format.
 
@@ -30,6 +31,7 @@ The browser stores data under this site's origin using:
 - `saan-napunta-entries` — expense ledger and deletion tombstones
 - `saan-napunta-config` — profile, budgets, theme, and preferences
 - `saan-napunta-media` — compressed receipt photos
+- `saan-napunta-saved-purchases` — reusable purchase templates stored only on this device
 - Firebase-managed browser storage only when real Firebase sign-in is configured and used
 
 Browser storage is not encrypted by the application. Anyone with access to the unlocked browser profile or device may be able to inspect it. Clearing site data, using private browsing, browser storage eviction, or changing to a different domain can remove or isolate this data.
@@ -47,7 +49,7 @@ When Firebase is not configured, public deployments remain offline-only and do n
 - Expense ledger fields and synchronization timestamps
 - Deletion tombstones used to synchronize removals
 
-Receipt photos and profile fields are excluded from the current synchronization payload. Firestore access must be protected by rules requiring `request.auth.uid` to match the ledger document ID.
+Receipt photos, saved purchase templates, and profile fields are excluded from the current synchronization payload. Firestore access must be protected by rules requiring `request.auth.uid` to match the ledger document ID.
 
 Signing out stops synchronization but does not delete local data. Erasing all data removes local expense content and, after synchronization, replaces cloud expense content with deletion tombstones that contain no amount, category, item, or description.
 

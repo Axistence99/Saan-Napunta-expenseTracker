@@ -4,6 +4,7 @@ Source files stay separate for debugging:
   web/index.template.html
   web/css/styles.css
   web/js/sync.js
+  web/js/saved-purchases/storage.js
   web/js/app.js
 
 The generated web/index.html inlines CSS and JavaScript because the sandbox
@@ -20,6 +21,7 @@ WEB = PROJECT_ROOT / "web"
 html = (WEB / "index.template.html").read_text(encoding="utf-8")
 css = (WEB / "css" / "styles.css").read_text(encoding="utf-8")
 sync = (WEB / "js" / "sync.js").read_text(encoding="utf-8")
+saved_purchases = (WEB / "js" / "saved-purchases" / "storage.js").read_text(encoding="utf-8")
 js = (WEB / "js" / "app.js").read_text(encoding="utf-8")
 
 # Replace external CSS with one inline style block for the sandboxed file viewer.
@@ -29,8 +31,8 @@ html = html.replace(
 )
 # Preserve script order: the optional sync API must exist before app.js wires it.
 html = html.replace(
-    '  <script src="js/sync.js"></script>\n  <script src="js/app.js"></script>',
-    f"  <script>\n{sync}\n  </script>\n  <script>\n{js}\n  </script>",
+    '  <script src="js/sync.js"></script>\n  <script src="js/saved-purchases/storage.js"></script>\n  <script src="js/app.js"></script>',
+    f"  <script>\n{sync}\n  </script>\n  <script>\n{saved_purchases}\n  </script>\n  <script>\n{js}\n  </script>",
 )
 
 # Commit this standalone artifact because GitHub Pages publishes the web directory directly.
