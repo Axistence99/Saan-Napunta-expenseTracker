@@ -40,7 +40,7 @@ jobs:
 
       # Package the complete static web directory as the Pages artifact.
       - name: Upload web artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: ./web
 
