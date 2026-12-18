@@ -186,3 +186,13 @@ Created and maintained by **Aleksis Ong**.
 Application testing was provided by **Geraldine Camarines** and **Xanjo Opeña**. Geraldine Camarines also contributed product suggestions and feedback.
 
 See [CREDITS.md](CREDITS.md) for the full acknowledgments.
+
+## About the Developer
+
+I'm **Aleksis Ong**, a developer who built **Saan Napunta?** to help people track expenses and budgets offline.
+
+## License & Ownership
+
+© 2026 Aleksis Ong. All Rights Reserved.
+
+The original code is visible for showcase and portfolio purposes. You may not copy, modify, distribute, or reuse it without prior written permission, except where applicable law or other binding terms permit. See [LICENSE](LICENSE) for details.

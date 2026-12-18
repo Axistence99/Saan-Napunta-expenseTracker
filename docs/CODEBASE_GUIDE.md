@@ -14,7 +14,7 @@ Kotlin plugins. Nothing talks to a network.
 ```
 saan-napunta/
 ├── README.md                    Project overview, naming, quick start
-├── LICENSE                      MIT
+├── LICENSE                      Proprietary license notice
 ├── PRIVACY.md                   Privacy policy (used as the Play Store policy URL)
 ├── .gitignore                   Gradle/Android/editor noise
 ├── .github/workflows/
@@ -73,7 +73,7 @@ external stylesheets or scripts. It is committed so GitHub Pages can serve it di
 | --- | --- |
 | `README.md` | Elevator pitch, the launcher-name vs store-title split, project layout, quick start for both builds |
 | `PRIVACY.md` | States that nothing is collected. Referenced by the Play Console Data Safety form |
-| `LICENSE` | MIT, © Aleksis Ong |
+| `LICENSE` | Proprietary license notice, © Aleksis Ong |
 | `.gitignore` | `.gradle/`, `**/build/`, `local.properties`, `*.apk`, `.idea/`, OS junk |
 
 ### `.github/workflows/deploy-pages.yml`
