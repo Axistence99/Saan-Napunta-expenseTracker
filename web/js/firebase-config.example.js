@@ -4,10 +4,10 @@
  *   <script src="js/firebase-config.js"></script>
  *   <script src="js/sync.js"></script>
  *
- * If this global is absent, sync.js falls back to the built-in demo cloud and the app
- * stays completely offline. Never commit real values for a project with billing enabled;
- * these keys are public by design but the Firestore rules in docs/SYNC.md are what
- * actually protect the data.
+ * If this global is absent, public deployments use offline-only mode and hide Google
+ * sign-in. The built-in demo cloud is limited to localhost or an explicit
+ * SAAN_ENABLE_DEMO_SYNC flag. Keep generated config out of Git history; these browser
+ * identifiers are public by design, while firebase/firestore.rules protects the data.
  */
 window.SAAN_FIREBASE_CONFIG = {
   // Public browser identifier issued by Firebase for this web application.

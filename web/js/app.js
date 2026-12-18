@@ -237,10 +237,7 @@ const storage = {
     try {
       const parsed = JSON.parse(localStorage.getItem(ENTRIES_KEY) || "[]");
       if (!Array.isArray(parsed)) return [];
-      return parsed
-        .filter((e) => e && e.id && (e.deleted || Number.isFinite(Number(e.amount))))
-        .map(normaliseEntry)
-        .filter((e) => e.deleted || /^\d{4}-\d{2}-\d{2}$/.test(e.date));
+      return parsed.map(normaliseEntry).filter(Boolean);
     } catch {
       return [];
     }
@@ -301,7 +298,6 @@ function sanitiseBudgets(raw) {
 function sanitiseConfig(raw) {
   const firstName = cleanText(raw.firstName || raw.name, LIMITS.name);
   return {
-    ...raw,
     schemaVersion: SCHEMA_VERSION,
     firstName: validateName(firstName, "x") ? "" : firstName,
     lastName: (() => {
@@ -330,21 +326,44 @@ function stripRuntimeFlags({ pending, failed, ...rest }) {
   return rest;
 }
 
-/** Older records predate sync; give them an updatedAt so the merge can order them. */
+/** Rejects impossible calendar dates instead of allowing JavaScript Date rollover. */
+function isValidIsoDay(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const parsed = new Date(year, month - 1, day);
+  return parsed.getFullYear() === year && parsed.getMonth() === month - 1 && parsed.getDate() === day;
+}
+
+/** Whitelists and validates every persisted or synchronized entry field. */
 function normaliseEntry(entry) {
-  if (entry.deleted) {
-    return { ...entry, updatedAt: Number(entry.updatedAt || entry.created || 0) };
+  if (!entry || typeof entry !== "object") return null;
+  const id = String(entry.id || "");
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return null;
+  const created = Number(entry.created || 0);
+  const updatedAt = Number(entry.updatedAt || created || 0);
+  if (!Number.isFinite(created) || !Number.isFinite(updatedAt) || created < 0 || updatedAt < 0) return null;
+
+  if (entry.deleted === true) {
+    return { id, created, deleted: true, updatedAt };
   }
+
+  const amount = clampNumber(entry.amount, 0, LIMITS.maxAmount);
+  const date = String(entry.date || "");
+  if (amount === null || amount <= 0 || !isValidIsoDay(date)) return null;
+
   return {
-    ...entry,
-    amount: clampNumber(entry.amount, 0, LIMITS.maxAmount) ?? 0,
+    id,
+    amount,
     category: catById(entry.category).id,
     merchant: cleanText(entry.merchant, LIMITS.merchant),
     item: cleanText(entry.item, LIMITS.item),
     note: cleanText(entry.note, LIMITS.note),
+    date,
     spentTime: /^([01]\d|2[0-3]):[0-5]\d$/.test(entry.spentTime || "") ? entry.spentTime : "",
-    photoCount: clampNumber(entry.photoCount, 0, MAX_PHOTOS) ?? 0,
-    updatedAt: Number(entry.updatedAt || entry.created || 0)
+    created,
+    updatedAt,
+    deleted: false,
+    photoCount: Math.trunc(clampNumber(entry.photoCount, 0, MAX_PHOTOS) ?? 0)
   };
 }
 
@@ -420,6 +439,7 @@ function ageFrom(isoDay) {
 /** Validates optional birthdates against the supported age window. */
 function validateBirthdate(value) {
   if (!value) return null; // optional
+  if (!isValidIsoDay(value)) return "That date does not look right.";
   if (value > todayKey()) return "Birthdate cannot be in the future.";
   const age = ageFrom(value);
   if (age === null) return "That date does not look right.";
@@ -439,6 +459,7 @@ function validateName(value, label) {
 /** Rejects missing, future or excessively old expense dates. */
 function validateEntryDate(value) {
   if (!value) return "Pick a date.";
+  if (!isValidIsoDay(value)) return "That date does not look right.";
   if (value > todayKey()) return "You cannot log an expense in the future.";
   if (value < shiftYears(LIMITS.entryPastYears)) {
     return `Expenses older than ${LIMITS.entryPastYears} years cannot be added.`;
@@ -2829,6 +2850,7 @@ const STATUS_LABEL = {
 /** Reflects account and synchronization state in the header and Settings sheet. */
 function renderSyncState(state) {
   const signedIn = Boolean(state.user);
+  const signInAvailable = state.adapter !== "offline";
   const detail = window.SaanSync.state().description;
 
   // Header pill
@@ -2840,7 +2862,7 @@ function renderSyncState(state) {
 
   // Settings card
   $("accountIntro").hidden = signedIn;
-  $("googleSignIn").hidden = signedIn;
+  $("googleSignIn").hidden = signedIn || !signInAvailable;
   $("accountCard").hidden = !signedIn;
   $("syncRow").hidden = !signedIn;
   $("signOutButton").hidden = !signedIn;
@@ -2856,7 +2878,7 @@ function renderSyncState(state) {
 
 /** Applied by the sync engine after a merge: replaces the ledger and repaints. */
 async function adoptLedger(merged) {
-  entries = merged.map(normaliseEntry);
+  entries = Array.isArray(merged) ? merged.map(normaliseEntry).filter(Boolean) : [];
   await storage.writeEntries(entries);
   invalidate();
   render({ allowSkeleton: false });
@@ -2871,6 +2893,13 @@ function wireSync() {
     readLocal: () => entries.map(stripRuntimeFlags),
     writeLocal: adoptLedger
   });
+
+  if (sync.state().adapter === "offline") {
+    $("accountIntro").querySelector("strong").textContent = "Offline mode";
+    $("accountIntro").querySelector(".panel-note").textContent =
+      "Cloud sign-in is not configured. Expenses stay in this browser and every tracking feature still works offline.";
+    $("onboardGoogle").hidden = true;
+  }
 
   sync.subscribe(renderSyncState);
 

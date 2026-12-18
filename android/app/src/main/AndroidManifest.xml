@@ -7,7 +7,9 @@
 
     <!-- Application-wide backup, launcher icon, localization and theme metadata. -->
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -36,7 +38,7 @@
         <!-- System broadcasts restore a reminder that the user previously enabled. -->
         <receiver
             android:name=".ReminderRescheduleReceiver"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />

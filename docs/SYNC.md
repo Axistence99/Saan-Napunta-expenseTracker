@@ -79,11 +79,14 @@ Settings, e.g. "Synced 3 min ago", "2 changes waiting for a connection".
 
 ## 7. Adapters
 
-### `mock` (default, shipped)
-Stores the remote ledger in `localStorage` under `saan-napunta-cloud:<uid>` and broadcasts
-changes over a `BroadcastChannel`. **Open the app in two tabs to see real two-device sync**
-— a change in one appears in the other. Sign-in returns a fixed demo account after a
-simulated 900 ms. No network, so the preview and the offline build work unchanged.
+### `offline` (public default)
+Used when Firebase is not configured on a public deployment. It exposes no fake account,
+hides Google sign-in controls, and performs no remote reads or writes.
+
+### `mock` (local development only)
+Enabled automatically only on localhost/127.0.0.1, or explicitly with
+`window.SAAN_ENABLE_DEMO_SYNC = true`. It stores a simulated remote ledger in `localStorage`
+and broadcasts changes over `BroadcastChannel`. Never enable it on the public production site.
 
 ### `firebase` (production)
 Activated automatically when `window.SAAN_FIREBASE_CONFIG` exists. The SDK is loaded with a
@@ -104,19 +107,10 @@ happens on open and on change rather than instantly.
 4. Copy `web/js/firebase-config.example.js` to `web/js/firebase-config.js`, fill it in, and
    load it before `sync.js` in `index.template.html`. Rebuild with
    `python3 tools/build_web_preview.py`.
-5. Publish these rules — they are what actually protect the data, since web API keys are
-   public by design:
-
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /ledgers/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-    }
-  }
-}
-```
+5. Deploy `firebase/firestore.rules`. These deny every unrelated collection, bind each ledger
+   document to the authenticated UID, allow only expected top-level fields, and cap the entry
+   list. Browser API keys are public identifiers; these rules are the authorization boundary.
+6. Test the rules as signed-out, owning, and different authenticated users before deployment.
 
 Free-tier reality check: Firebase Auth with the Google provider and Firestore's free quota
 comfortably cover a personal-scale app. One document per user keeps reads at roughly one

@@ -1,26 +1,46 @@
 # Saan Napunta?
 
-> **Status: in active development.** This is a prototype, not a finished product. Features
-> and the data format may still change between commits.
+Saan Napunta? helps you record Philippine peso expenses, set budgets, and understand where your money goes. The web app works offline after the first successful load, so you don't need an account or a constant internet connection for everyday tracking.
 
-- **Web prototype** — vanilla HTML/CSS/JS with `localStorage` persistence, five responsive
-  themes and a phone-focused layout.
-- **Native Android prototype** — Kotlin, plain `Activity` + programmatic views, data in
-  `SharedPreferences` as JSON. No Compose, no third-party dependencies.
+> **Development status:** This is an active prototype, not a finished product. Screens, storage formats, and features may still change between commits.
 
-## Features
+## What you can use today
 
-- Add, edit and delete expenses (amount, category, date, note)
-- 9 quick categories: Food, Transport, Bills, Load/Data, Groceries, School, Health, Fun, Other
-- Period total, today's total and entry count
-- Independent daily, weekly, monthly and yearly defaults set in Profile, plus exact-period custom budgets; values never convert across scopes
-- Day/week/month/year category analytics and an adaptive interactive spending graph
-- Day / week / month / year views with a period navigator
-- Philippine peso only for now; the data model stays currency-aware for a later update
-- Erase-all-data control; nothing leaves the device unless you opt in
-- Installable PWA with offline reopening and Add Expense / Records shortcuts
-- Native Android long-press shortcuts, spending summary widget, and optional daily reminder
-- **Optional Google sign-in** for cross-device sync — off by default, app is fully usable without it
+### Web app and PWA
+
+The web version is the most complete build. It uses vanilla HTML, CSS, and JavaScript, with data stored in browser `localStorage`.
+
+You can:
+
+- Add, edit, inspect, and delete expenses
+- Record amount, category, item, description, date, and spending time
+- Attach up to three local receipt photos
+- Use nine quick categories: Food, Transport, Bills, Load/Data, Groceries, School, Health, Fun, and Other
+- Set independent daily, weekly, monthly, and yearly budget defaults
+- Override the budget for one exact day, week, month, or year
+- Review Day, Week, Month, and Year totals
+- View category analytics and an interactive spending graph in Records
+- Select multiple dates in the Records calendar
+- Choose from Philippine Cash, Goldrora, Monochrome, Light, and Dark themes
+- Install the app as a PWA and reopen it offline
+- Use Add Expense and Records Home Screen shortcuts on supported Android browsers
+
+The app currently supports Philippine pesos only. The data model keeps currency handling separate so more currencies can be added later.
+
+### Native Android prototype
+
+The Android version uses Kotlin, plain `Activity` classes, programmatic Views, and JSON stored in private `SharedPreferences`. It includes:
+
+- Native expense entry and editing
+- Android launcher shortcuts
+- A spending summary Home Screen widget
+- An optional daily reminder when no expense has been recorded
+
+**Important:** The native Android prototype does not yet match every screen and theme in the web app. If you want the current full interface on a phone, install the PWA.
+
+### Optional sync
+
+The sync architecture supports Google authentication and Firestore, but real cloud sign-in must be configured by the deployment owner. Public builds without Firebase configuration remain offline-only and hide Google sign-in controls. Receipt photos and profile fields are not part of the current sync payload.
 
 ## Project layout
 
@@ -73,31 +93,41 @@ saan-napunta/
                 └── xml/
 ```
 
+This tree is a quick map of the core files. See `docs/CODEBASE_GUIDE.md` for the complete, current file list.
+
 ## Install the web app
 
 Use the device-aware installer:
 
 https://axistence99.github.io/Saan-Napunta-expenseTracker/install.html
 
-It offers the browser install prompt on supported Android/desktop browsers and Safari Add to Home Screen instructions on iPhone and iPad.
+On supported Android and desktop browsers, the page opens the browser's official install prompt. On iPhone and iPad, it shows the Safari Share and Add to Home Screen steps.
 
-## Quick start: web prototype
+If you open the installer inside Messenger, Instagram, or another in-app browser, open the page in Chrome or Safari first. In-app browsers usually don't expose PWA installation.
+
+## Run the web app locally
 
 ```bash
 python3 -m http.server 8080 --directory web
 # open http://localhost:8080
 ```
 
-Edit `web/index.template.html`, `web/css/styles.css` and `web/js/app.js`, then regenerate the
-standalone single-file build (the sandbox/file viewer does not load external assets):
+Edit these source files:
+
+- `web/index.template.html`
+- `web/css/styles.css`
+- `web/js/app.js`
+- `web/js/sync.js`
+
+Then regenerate the standalone page:
 
 ```bash
 python3 tools/build_web_preview.py
 ```
 
-`web/index.html` is generated — never edit it by hand.
+`web/index.html` is generated. Don't edit it by hand.
 
-## Quick start: Android prototype
+## Build the Android prototype
 
 ```bash
 cd android
@@ -105,22 +135,48 @@ cd android
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Requirements: JDK 17, Android SDK 35, `minSdk` 26. No runtime permissions are requested.
+Requirements:
+
+- JDK 17
+- Android SDK 35
+- `minSdk` 26
+
+The daily reminder is disabled by default. On Android 13 and newer, the app requests notification permission only after the user enables reminders. The manifest also declares reboot access so Android can restore a reminder the user already enabled.
+
+The generated debug APK is for trusted testing only. Don't publish it to Google Play. A store release needs a permanent package ID, release signing, and Google Play App Signing.
+
+## Common gotchas
+
+- **Browser data is origin-specific.** Moving to a custom domain won't automatically transfer local expenses or photos.
+- **Clearing browser site data deletes local records.** Real backup and restore are still planned.
+- **Installed PWAs update when opened online.** Offline launches use the last cached version.
+- **The Android prototype and PWA are different builds.** Web pushes don't update a native APK.
+- **Firebase browser configuration is not authorization.** Firestore rules and authentication protect cloud data.
+- **Receipt photos stay local.** They aren't included in the current cloud sync format.
 
 ## Documentation
 
 | File | Read it when |
 | --- | --- |
-| [docs/CODEBASE_GUIDE.md](docs/CODEBASE_GUIDE.md) | You need to find or change code — every folder, file and function explained |
-| [docs/APP_BLUEPRINT.md](docs/APP_BLUEPRINT.md) | You want to rebuild, redesign or extend the app — a promptable, stack-free description of every screen, rule and interaction |
-| [docs/SYNC.md](docs/SYNC.md) | You are working on accounts, sync, merge rules or the Firebase setup |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | You want the rendering pipeline: cache, skeletons, optimistic writes |
-| [docs/SPECIFICATIONS.md](docs/SPECIFICATIONS.md) | You need the product rules and category list |
-| [docs/TESTING.md](docs/TESTING.md) | You are about to ship |
-| [docs/STORE_LISTING.md](docs/STORE_LISTING.md) | You are filling in the Play Console or App Store Connect |
-| [docs/PWA.md](docs/PWA.md) | You are working on installation, shortcuts, offline caching or widgets |
-| [ios/README.md](ios/README.md) | You are planning the future native iOS app, WidgetKit or App Intents |
-| [CREDITS.md](CREDITS.md) | You want to see who created, tested or gave feedback on the application |
+| [docs/CODEBASE_GUIDE.md](docs/CODEBASE_GUIDE.md) | You need to find or change code. It explains the project structure and key functions. |
+| [docs/APP_BLUEPRINT.md](docs/APP_BLUEPRINT.md) | You need the current screen, layout, content, and interaction rules. |
+| [docs/SYNC.md](docs/SYNC.md) | You are working on accounts, merge behavior, Firebase, or offline sync. |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | You need the rendering pipeline, cache, skeleton, and optimistic-write design. |
+| [docs/SPECIFICATIONS.md](docs/SPECIFICATIONS.md) | You need product rules, categories, installation behavior, or platform constraints. |
+| [docs/TESTING.md](docs/TESTING.md) | You are testing a change or preparing a release. |
+| [docs/STORE_LISTING.md](docs/STORE_LISTING.md) | You are filling out Google Play or App Store listing details. |
+| [docs/PWA.md](docs/PWA.md) | You are working on installation, shortcuts, offline caching, or widgets. |
+| [docs/ANDROID_REMINDERS.md](docs/ANDROID_REMINDERS.md) | You are changing the native daily expense reminder. |
+| [SECURITY.md](SECURITY.md) | You need security practices, limitations, configuration, or reporting guidance. |
+| [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) | You need the security audit scope, findings, and remediation status. |
+| [ios/README.md](ios/README.md) | You are planning the future native iOS app, WidgetKit, or App Intents. |
+| [CREDITS.md](CREDITS.md) | You want to see who created, tested, or gave feedback on the app. |
+
+## Privacy
+
+By default, expense records stay in browser `localStorage` or Android `SharedPreferences`. Optional Firebase sync can send the expense ledger only after it is configured and the user signs in. Receipt photos and profile fields remain local in the current implementation.
+
+Read [PRIVACY.md](PRIVACY.md) before enabling cloud sync or publishing a store build.
 
 ## Credits
 
@@ -128,9 +184,4 @@ Created and maintained by **Aleksis Ong**.
 
 Application testing was provided by **Geraldine Camarines** and **Xanjo Opeña**. Geraldine Camarines also contributed product suggestions and feedback.
 
-See the complete [project credits and tester acknowledgments](CREDITS.md).
-
-## Privacy
-
-Every peso you log stays in browser `localStorage` or app `SharedPreferences`.
-See [PRIVACY.md](PRIVACY.md).
+See [CREDITS.md](CREDITS.md) for the full acknowledgments.
