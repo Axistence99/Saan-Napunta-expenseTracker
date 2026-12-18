@@ -13,6 +13,7 @@ The web version is the most complete build. It uses vanilla HTML, CSS, and JavaS
 You can:
 
 - Add, edit, inspect, and delete expenses
+- Save purchase details on this device and reuse them for a new expense
 - Record amount, category, item, description, date, and spending time
 - Attach up to three local receipt photos
 - Use nine quick categories: Food, Transport, Bills, Load/Data, Groceries, School, Health, Fun, and Other
@@ -152,7 +153,7 @@ The generated debug APK is for trusted testing only. Don't publish it to Google 
 - **Installed PWAs update when opened online.** Offline launches use the last cached version.
 - **The Android prototype and PWA are different builds.** Web pushes don't update a native APK.
 - **Firebase browser configuration is not authorization.** Firestore rules and authentication protect cloud data.
-- **Receipt photos stay local.** They aren't included in the current cloud sync format.
+- **Receipt photos and saved purchases stay local.** They aren't included in the current cloud sync format.
 
 ## Documentation
 

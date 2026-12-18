@@ -1562,6 +1562,114 @@ function renderPhotoStrip() {
     : "Receipts stay on this device";
 }
 
+function updateSavedPurchaseActions() {
+  const hasSelection = Boolean($("savedPurchaseSelect").value);
+  $("useSavedPurchase").disabled = !hasSelection;
+  $("removeSavedPurchase").disabled = !hasSelection;
+}
+
+function renderSavedPurchases(selectedId = "") {
+  const select = $("savedPurchaseSelect");
+  select.replaceChildren();
+
+  try {
+    const savedPurchases = window.SaanSavedPurchases.list();
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = savedPurchases.length ? "Choose a purchase" : "No saved purchases yet";
+    select.appendChild(placeholder);
+
+    savedPurchases.forEach((purchase) => {
+      const option = document.createElement("option");
+      option.value = purchase.id;
+      option.textContent = `${purchase.item} · ${money(purchase.amount)}`;
+      select.appendChild(option);
+    });
+    select.value = selectedId;
+    if (select.selectedIndex < 0) select.value = "";
+    select.disabled = savedPurchases.length === 0;
+  } catch (error) {
+    const placeholder = document.createElement("option");
+    placeholder.textContent = "Saved purchases unavailable";
+    placeholder.value = "";
+    select.appendChild(placeholder);
+    select.disabled = true;
+    toast("Could not read saved purchases on this device.", "error");
+    console.error(error);
+  }
+
+  updateSavedPurchaseActions();
+}
+
+function savePurchaseTemplate() {
+  const item = cleanText($("itemInput").value, LIMITS.item);
+  if (!item) {
+    toast("Enter an item name to save this purchase.", "error");
+    $("itemInput").focus();
+    return;
+  }
+
+  const amountCheck = validateAmount($("amountInput").value);
+  if (amountCheck.error) {
+    toast(amountCheck.error, "error");
+    $("amountInput").focus();
+    return;
+  }
+
+  try {
+    const savedPurchase = window.SaanSavedPurchases.save({
+      item,
+      amount: amountCheck.value,
+      category: selectedCategory,
+      note: cleanText($("noteInput").value, LIMITS.note)
+    });
+    renderSavedPurchases(savedPurchase.id);
+    toast("Purchase saved on this device.", "ok");
+  } catch (error) {
+    toast(error.message || "Could not save this purchase.", "error");
+  }
+}
+
+function useSavedPurchase() {
+  try {
+    const selectedId = $("savedPurchaseSelect").value;
+    const purchase = window.SaanSavedPurchases.list().find((saved) => saved.id === selectedId);
+    if (!purchase) {
+      renderSavedPurchases();
+      toast("That saved purchase is no longer available.", "error");
+      return;
+    }
+
+    $("amountInput").value = purchase.amount;
+    $("itemInput").value = purchase.item;
+    $("noteInput").value = purchase.note;
+    selectedCategory = purchase.category;
+    clearFieldErrors($("entryForm"));
+    renderChips();
+    refreshStepperState();
+    entryDirty = true;
+    toast("Purchase details added. Review and save the expense.", "ok");
+  } catch (error) {
+    toast("Could not read saved purchases on this device.", "error");
+    console.error(error);
+  }
+}
+
+function removeSavedPurchase() {
+  const select = $("savedPurchaseSelect");
+  if (!select.value) return;
+  if (!confirm("Remove this saved purchase? Existing expenses won't be changed.")) return;
+
+  try {
+    window.SaanSavedPurchases.remove(select.value);
+    renderSavedPurchases();
+    toast("Saved purchase removed.", "ok");
+  } catch (error) {
+    toast("Could not remove this saved purchase.", "error");
+    console.error(error);
+  }
+}
+
 /** Opens a blank expense editor or prefills it from an existing record. */
 function openEntrySheet(id = null) {
   editingId = id;
@@ -1585,6 +1693,7 @@ function openEntrySheet(id = null) {
   $("deleteEntry").hidden = !entry;
 
   clearFieldErrors($("entryForm"));
+  renderSavedPurchases();
   renderChips();
   renderQuickAmounts();
   refreshStepperState();
@@ -1878,6 +1987,11 @@ function renderQuickAmounts() {
   });
 }
 
+$("savedPurchaseSelect").addEventListener("change", updateSavedPurchaseActions);
+$("savePurchaseTemplate").addEventListener("click", savePurchaseTemplate);
+$("useSavedPurchase").addEventListener("click", useSavedPurchase);
+$("removeSavedPurchase").addEventListener("click", removeSavedPurchase);
+
 $("addButton").addEventListener("click", () => openEntrySheet());
 
 $("photoInput").addEventListener("change", async (event) => {
@@ -1910,12 +2024,13 @@ $("photoInput").addEventListener("change", async (event) => {
     toast("Could not read that image.", "error");
   }
 });
-$("entryForm").addEventListener("input", () => {
-  if (!$("entrySheet").hidden) entryDirty = true;
-});
-$("entryForm").addEventListener("change", () => {
-  if (!$("entrySheet").hidden) entryDirty = true;
-});
+function markEntryDirty(event) {
+  if ($("entrySheet").hidden || event.target.id === "savedPurchaseSelect") return;
+  entryDirty = true;
+}
+
+$("entryForm").addEventListener("input", markEntryDirty);
+$("entryForm").addEventListener("change", markEntryDirty);
 $("dateInput").addEventListener("change", syncTimeInputLimit);
 $("closeEntry").addEventListener("click", closeEntryFromUi);
 $("keepEditing").addEventListener("click", keepEditingExpense);
@@ -2097,10 +2212,11 @@ $("aboutDeveloperModal").addEventListener("click", (event) => {
 });
 
 $("clearButton").addEventListener("click", () => {
-  if (!confirm("Erase every expense stored in this browser?")) return;
+  if (!confirm("Erase every expense and saved purchase stored in this browser?")) return;
   commit(() => {
     entries = liveEntries().map(tombstone);
     localStorage.removeItem(MEDIA_KEY);
+    window.SaanSavedPurchases.clear();
     return null;
   }, { success: "All data erased.", failure: "Could not erase the data." });
 });

@@ -3455,3 +3455,15 @@ body[data-theme="gradient"] .developer-avatar {
 @media (display-mode: standalone), (display-mode: fullscreen) {
   #installAppLink { display: none !important; }
 }
+
+.saved-purchases {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.saved-purchases h3 { margin: 0; font-size: 0.95rem; }
+.saved-purchase-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.saved-purchase-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
