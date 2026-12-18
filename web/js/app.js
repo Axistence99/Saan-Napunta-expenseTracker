@@ -1587,13 +1587,20 @@ function renderSavedPurchases(selectedId = "") {
     });
     select.value = selectedId;
     if (select.selectedIndex < 0) select.value = "";
-    select.disabled = savedPurchases.length === 0;
+    const hasSavedPurchases = savedPurchases.length > 0;
+    select.disabled = !hasSavedPurchases;
+    $("savedPurchaseActions").hidden = !hasSavedPurchases;
+    $("savedPurchaseHelp").textContent = hasSavedPurchases
+      ? "Using a saved purchase replaces the item, amount, category and description below. Dates, times and photos aren't saved. Saved purchases stay on this device."
+      : "Save an item and amount below to reuse them later. Saved purchases stay on this device.";
   } catch (error) {
     const placeholder = document.createElement("option");
     placeholder.textContent = "Saved purchases unavailable";
     placeholder.value = "";
     select.appendChild(placeholder);
     select.disabled = true;
+    $("savedPurchaseActions").hidden = true;
+    $("savedPurchaseHelp").textContent = "Saved purchases couldn't be loaded on this device.";
     toast("Could not read saved purchases on this device.", "error");
     console.error(error);
   }

@@ -3481,8 +3481,28 @@ body[data-theme="gradient"] .developer-avatar {
   border-radius: 16px;
 }
 .saved-purchases h3 { margin: 0; font-size: 0.95rem; }
+.saved-purchases select { min-width: 0; }
 .saved-purchase-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.saved-purchase-actions button { min-height: 44px; }
 .saved-purchase-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+.saved-purchase-actions .secondary-button:disabled:hover {
+  color: var(--ink);
+  border-color: var(--line);
+}
+.saved-purchase-actions button:focus-visible,
+#savePurchaseTemplate:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+}
+body[data-theme="light"] .saved-purchase-actions .secondary-button {
+  color: #3f3832;
+  background: rgba(255, 255, 255, 0.7);
+}
+body[data-theme="light"] .saved-purchase-actions .secondary-button:hover:not(:disabled) {
+  color: var(--purple-deep);
+  border-color: var(--purple-deep);
+}
+body[data-theme="light"] .saved-purchase-actions .danger { color: #a52a29; }
 
   </style>
 </head>
@@ -3950,13 +3970,13 @@ body[data-theme="gradient"] .developer-avatar {
 
       <section class="saved-purchases" aria-labelledby="savedPurchasesTitle">
         <h3 id="savedPurchasesTitle">Saved purchases</h3>
-        <p class="panel-note">Using a saved purchase replaces the item, amount, category and description below. Dates, times and photos aren't saved. Saved purchases stay on this device.</p>
-        <label for="savedPurchaseSelect">Choose a saved purchase</label>
-        <select id="savedPurchaseSelect">
+        <p class="panel-note" id="savedPurchaseHelp">Save an item and amount below to reuse them later. Saved purchases stay on this device.</p>
+        <label for="savedPurchaseSelect">Purchase</label>
+        <select id="savedPurchaseSelect" aria-describedby="savedPurchaseHelp">
           <option value="">No saved purchases yet</option>
         </select>
-        <div class="saved-purchase-actions">
-          <button class="secondary-button" id="useSavedPurchase" type="button" disabled>Use purchase</button>
+        <div class="saved-purchase-actions" id="savedPurchaseActions" hidden>
+          <button class="secondary-button ghost" id="useSavedPurchase" type="button" disabled>Use purchase</button>
           <button class="text-button danger" id="removeSavedPurchase" type="button" disabled>Remove saved purchase</button>
         </div>
       </section>
@@ -6369,13 +6389,20 @@ function renderSavedPurchases(selectedId = "") {
     });
     select.value = selectedId;
     if (select.selectedIndex < 0) select.value = "";
-    select.disabled = savedPurchases.length === 0;
+    const hasSavedPurchases = savedPurchases.length > 0;
+    select.disabled = !hasSavedPurchases;
+    $("savedPurchaseActions").hidden = !hasSavedPurchases;
+    $("savedPurchaseHelp").textContent = hasSavedPurchases
+      ? "Using a saved purchase replaces the item, amount, category and description below. Dates, times and photos aren't saved. Saved purchases stay on this device."
+      : "Save an item and amount below to reuse them later. Saved purchases stay on this device.";
   } catch (error) {
     const placeholder = document.createElement("option");
     placeholder.textContent = "Saved purchases unavailable";
     placeholder.value = "";
     select.appendChild(placeholder);
     select.disabled = true;
+    $("savedPurchaseActions").hidden = true;
+    $("savedPurchaseHelp").textContent = "Saved purchases couldn't be loaded on this device.";
     toast("Could not read saved purchases on this device.", "error");
     console.error(error);
   }

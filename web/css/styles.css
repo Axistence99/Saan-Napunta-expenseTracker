@@ -3465,5 +3465,25 @@ body[data-theme="gradient"] .developer-avatar {
   border-radius: 16px;
 }
 .saved-purchases h3 { margin: 0; font-size: 0.95rem; }
+.saved-purchases select { min-width: 0; }
 .saved-purchase-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.saved-purchase-actions button { min-height: 44px; }
 .saved-purchase-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+.saved-purchase-actions .secondary-button:disabled:hover {
+  color: var(--ink);
+  border-color: var(--line);
+}
+.saved-purchase-actions button:focus-visible,
+#savePurchaseTemplate:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+}
+body[data-theme="light"] .saved-purchase-actions .secondary-button {
+  color: #3f3832;
+  background: rgba(255, 255, 255, 0.7);
+}
+body[data-theme="light"] .saved-purchase-actions .secondary-button:hover:not(:disabled) {
+  color: var(--purple-deep);
+  border-color: var(--purple-deep);
+}
+body[data-theme="light"] .saved-purchase-actions .danger { color: #a52a29; }
