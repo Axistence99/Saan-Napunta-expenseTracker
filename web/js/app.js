@@ -1564,8 +1564,7 @@ function renderPhotoStrip() {
 
 function updateSavedPurchaseActions() {
   const hasSelection = Boolean($("savedPurchaseSelect").value);
-  $("useSavedPurchase").disabled = !hasSelection;
-  $("removeSavedPurchase").disabled = !hasSelection;
+  $("savedPurchaseActions").hidden = !hasSelection;
 }
 
 function renderSavedPurchases(selectedId = "") {
@@ -1589,10 +1588,6 @@ function renderSavedPurchases(selectedId = "") {
     if (select.selectedIndex < 0) select.value = "";
     const hasSavedPurchases = savedPurchases.length > 0;
     select.disabled = !hasSavedPurchases;
-    $("savedPurchaseActions").hidden = !hasSavedPurchases;
-    $("savedPurchaseHelp").textContent = hasSavedPurchases
-      ? "Using a saved purchase replaces the item, amount, category and description below. Dates, times and photos aren't saved. Saved purchases stay on this device."
-      : "Save an item and amount below to reuse them later. Saved purchases stay on this device.";
   } catch (error) {
     const placeholder = document.createElement("option");
     placeholder.textContent = "Saved purchases unavailable";
@@ -1600,7 +1595,6 @@ function renderSavedPurchases(selectedId = "") {
     select.appendChild(placeholder);
     select.disabled = true;
     $("savedPurchaseActions").hidden = true;
-    $("savedPurchaseHelp").textContent = "Saved purchases couldn't be loaded on this device.";
     toast("Could not read saved purchases on this device.", "error");
     console.error(error);
   }
@@ -1655,7 +1649,6 @@ function useSavedPurchase() {
     renderChips();
     refreshStepperState();
     entryDirty = true;
-    toast("Purchase details added. Review and save the expense.", "ok");
   } catch (error) {
     toast("Could not read saved purchases on this device.", "error");
     console.error(error);
@@ -1994,9 +1987,11 @@ function renderQuickAmounts() {
   });
 }
 
-$("savedPurchaseSelect").addEventListener("change", updateSavedPurchaseActions);
+$("savedPurchaseSelect").addEventListener("change", () => {
+  updateSavedPurchaseActions();
+  if ($("savedPurchaseSelect").value) useSavedPurchase();
+});
 $("savePurchaseTemplate").addEventListener("click", savePurchaseTemplate);
-$("useSavedPurchase").addEventListener("click", useSavedPurchase);
 $("removeSavedPurchase").addEventListener("click", removeSavedPurchase);
 
 $("addButton").addEventListener("click", () => openEntrySheet());

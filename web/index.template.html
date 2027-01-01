@@ -476,14 +476,11 @@
 
       <section class="saved-purchases" aria-labelledby="savedPurchasesTitle">
         <h3 id="savedPurchasesTitle">Saved purchases</h3>
-        <p class="panel-note" id="savedPurchaseHelp">Save an item and amount below to reuse them later. Saved purchases stay on this device.</p>
-        <label for="savedPurchaseSelect">Purchase</label>
-        <select id="savedPurchaseSelect" aria-describedby="savedPurchaseHelp">
+        <select id="savedPurchaseSelect" aria-labelledby="savedPurchasesTitle">
           <option value="">No saved purchases yet</option>
         </select>
         <div class="saved-purchase-actions" id="savedPurchaseActions" hidden>
-          <button class="secondary-button ghost" id="useSavedPurchase" type="button" disabled>Use purchase</button>
-          <button class="text-button danger" id="removeSavedPurchase" type="button" disabled>Remove saved purchase</button>
+          <button class="text-button danger" id="removeSavedPurchase" type="button">Remove saved purchase</button>
         </div>
       </section>
 
