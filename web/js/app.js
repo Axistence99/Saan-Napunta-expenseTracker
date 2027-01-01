@@ -1573,6 +1573,12 @@ function renderPhotoStrip() {
     : "Receipts stay on this device";
 }
 
+function updateSavedPurchasesVisibility() {
+  const hasSavedPurchases = !$("savedPurchaseSelect").disabled;
+  const hasFrequentPurchases = $("frequentPurchases").childElementCount > 0;
+  $("savedPurchasesSection").hidden = !hasSavedPurchases && !hasFrequentPurchases;
+}
+
 function updateSavedPurchaseActions() {
   const hasSelection = Boolean($("savedPurchaseSelect").value);
   $("savedPurchaseActions").hidden = !hasSelection;
@@ -1611,6 +1617,7 @@ function renderSavedPurchases(selectedId = "") {
   }
 
   updateSavedPurchaseActions();
+  updateSavedPurchasesVisibility();
 }
 
 function savePurchaseTemplate() {
@@ -1692,6 +1699,7 @@ function renderFrequentPurchases() {
   getFrequentPurchases().slice(0, 4).forEach((purchase) => {
     addPurchaseButton(container, purchase);
   });
+  updateSavedPurchasesVisibility();
 }
 
 function renderItemSuggestions() {
@@ -1788,6 +1796,7 @@ function openEntrySheet(id = null) {
   entryDirty = false;
   recurringDraftId = null;
   $("recurringFrequency").value = "";
+  $("recurringDisclosure").open = false;
   $("entrySheet").hidden = false;
   pushAppLayer("entry");
   setTimeout(() => {
@@ -2643,11 +2652,15 @@ function renderRecordSearch() {
   const category = $("recordSearchCategory").value;
   const fromDate = $("recordSearchFrom").value;
   const toDate = $("recordSearchTo").value;
+  const activeFilterCount = [category, fromDate, toDate].filter(Boolean).length;
+  $("recordSearchFiltersLabel").textContent = activeFilterCount
+    ? `Filters (${activeFilterCount})`
+    : "Filters";
   const results = $("recordSearchResults");
   results.replaceChildren();
 
   if (!query && !category && !fromDate && !toDate) {
-    $("recordSearchStatus").textContent = "Enter a search or filter to find expenses.";
+    $("recordSearchStatus").textContent = "Search or choose a filter.";
     return;
   }
   if (fromDate && toDate && fromDate > toDate) {
@@ -3274,6 +3287,7 @@ function addRecurringExpense() {
     window.SaanRecurring.add({ item, amount: amount.value, category: selectedCategory,
       note: cleanText($("noteInput").value, LIMITS.note) }, frequency, dueDate);
     $("recurringFrequency").value = "";
+    $("recurringDisclosure").open = false;
     renderRecurringExpenses();
     toast("Recurring reminder saved on this device.", "ok");
   } catch (error) {

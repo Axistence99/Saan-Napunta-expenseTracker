@@ -57,3 +57,26 @@ test("frequent suggestions use the most recent details and ignore pending entrie
   assert.equal(purchases[0].amount, 120);
   assert.equal(purchases[1].item, "Bus");
 });
+
+test("saved purchases section stays hidden until there is something to reuse", () => {
+  const elements = {
+    savedPurchaseSelect: { disabled: true },
+    frequentPurchases: { childElementCount: 0 },
+    savedPurchasesSection: { hidden: false }
+  };
+  const context = { $: (id) => elements[id] };
+  const start = source.indexOf("function updateSavedPurchasesVisibility()");
+  const end = source.indexOf("function updateSavedPurchaseActions()", start);
+  assert.ok(start >= 0 && end > start);
+  vm.runInNewContext(source.slice(start, end), context);
+
+  context.updateSavedPurchasesVisibility();
+  assert.equal(elements.savedPurchasesSection.hidden, true);
+  elements.frequentPurchases.childElementCount = 1;
+  context.updateSavedPurchasesVisibility();
+  assert.equal(elements.savedPurchasesSection.hidden, false);
+  elements.frequentPurchases.childElementCount = 0;
+  elements.savedPurchaseSelect.disabled = false;
+  context.updateSavedPurchasesVisibility();
+  assert.equal(elements.savedPurchasesSection.hidden, false);
+});

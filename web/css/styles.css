@@ -3482,3 +3482,78 @@ body[data-theme="light"] .saved-purchase-actions .danger { color: #a52a29; }
 .recurring-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 0; }
 .recurring-row span { min-width: 0; overflow-wrap: anywhere; }
 .recurring-row button { min-height: 44px; }
+
+/* Compact controls keep the main expense fields visible on small screens. */
+.compact-disclosure {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.compact-disclosure summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 10px 12px;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 650;
+  list-style: none;
+  cursor: pointer;
+}
+.compact-disclosure summary::-webkit-details-marker { display: none; }
+.compact-disclosure summary::after {
+  content: "+";
+  color: var(--gold);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+.compact-disclosure[open] summary::after { content: "−"; }
+.compact-disclosure summary:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+.disclosure-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 12px 12px;
+}
+.disclosure-content .text-button { align-self: flex-start; min-height: 44px; }
+
+#frequentPurchases {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 3px;
+  overscroll-behavior-x: contain;
+}
+#frequentPurchases:empty { display: none; }
+#frequentPurchases .chip { flex: 0 0 auto; min-height: 44px; }
+#itemSuggestions .chip { min-height: 44px; }
+
+.settings-tools {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.settings-tools .secondary-button {
+  min-height: 44px;
+  text-align: center;
+}
+.settings-tools .secondary-button.ghost:hover {
+  color: var(--ink);
+  border-color: var(--gold);
+}
+body[data-theme="light"] .settings-tools .secondary-button {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.7);
+}
+.recurring-row + .recurring-row { border-top: 1px solid var(--line); }
+.recurring-row span { flex: 1 1 160px; font-size: 0.88rem; line-height: 1.4; }
+
+@media (max-width: 480px) {
+  .sheet { padding-right: 10px; padding-left: 10px; }
+  .sheet-card { max-height: 90svh; padding: 16px; }
+  .record-search { gap: 10px; }
+  .record-search input, .record-search select { min-height: 44px; }
+}
