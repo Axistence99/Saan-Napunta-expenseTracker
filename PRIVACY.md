@@ -19,6 +19,7 @@ The app can store:
 - Budget values and theme/settings preferences
 - Optional receipt photos
 - Saved purchase templates (item, amount, category, and description)
+- Recurring expense reminders and their due dates
 
 Birthdate and sex at birth are not required for expense tracking. Profile fields remain local and are excluded from the current ledger synchronization format.
 
@@ -32,6 +33,7 @@ The browser stores data under this site's origin using:
 - `saan-napunta-config` — profile, budgets, theme, and preferences
 - `saan-napunta-media` — compressed receipt photos
 - `saan-napunta-saved-purchases` — reusable purchase templates stored only on this device
+- `saan-napunta-recurring` — recurring expense reminders stored only on this device
 - Firebase-managed browser storage only when real Firebase sign-in is configured and used
 
 Browser storage is not encrypted by the application. Anyone with access to the unlocked browser profile or device may be able to inspect it. Clearing site data, using private browsing, browser storage eviction, or changing to a different domain can remove or isolate this data.
@@ -49,7 +51,7 @@ When Firebase is not configured, public deployments remain offline-only and do n
 - Expense ledger fields and synchronization timestamps
 - Deletion tombstones used to synchronize removals
 
-Receipt photos, saved purchase templates, and profile fields are excluded from the current synchronization payload. Firestore access must be protected by rules requiring `request.auth.uid` to match the ledger document ID.
+Receipt photos, saved purchase templates, recurring reminders, and profile fields are excluded from the current synchronization payload. Firestore access must be protected by rules requiring `request.auth.uid` to match the ledger document ID.
 
 Signing out stops synchronization but does not delete local data. Erasing all data removes local expense content and, after synchronization, replaces cloud expense content with deletion tombstones that contain no amount, category, item, or description.
 
@@ -57,7 +59,7 @@ Signing out stops synchronization but does not delete local data. Erasing all da
 
 ### Web/PWA
 
-The browser may request permission only when a feature needs it, such as choosing/capturing a receipt image or enabling a browser capability. PWA installation itself does not grant access to contacts, location, or advertising identifiers.
+The browser may request permission only when a feature needs it, such as choosing/capturing a receipt image or enabling recurring expense notifications. Notifications use a generic message and are only checked while the app is open. PWA installation itself does not grant access to contacts, location, or advertising identifiers.
 
 ### Android
 
@@ -75,6 +77,8 @@ The app does not sell personal information. Data leaves the device only through 
 ## Deleting data
 
 Use **Settings → Erase all data**, uninstall the native app, or clear browser site data. If signed in, allow synchronization to complete so deletion tombstones reach the cloud ledger, then sign out. See [web/delete-data.html](web/delete-data.html) for additional instructions.
+
+Expense backup files contain unencrypted expense records and deletion tombstones. They exclude photos, saved purchases, recurring reminders, profile information, and settings. Store these files securely.
 
 ## Security limitations
 

@@ -95,6 +95,12 @@
       </div>
     </section>
 
+    <section class="panel recurring-panel" id="dueExpensesPanel" hidden>
+      <h2>Due recurring expenses</h2>
+      <p class="panel-note">Review an expense before recording it.</p>
+      <div id="dueExpenses"></div>
+    </section>
+
     <section class="panel">
       <div class="panel-heading">
         <h2 id="entriesHeading">Recent</h2>
@@ -115,6 +121,22 @@
         </div>
         <button class="calendar-today" id="recordsToday" type="button">Today</button>
       </div>
+
+      <section class="panel record-search" aria-labelledby="recordSearchTitle">
+        <h2 id="recordSearchTitle">Find expenses</h2>
+        <label>Search items or descriptions
+          <input id="recordSearchInput" type="search" placeholder="Search expenses" />
+        </label>
+        <label>Category
+          <select id="recordSearchCategory"><option value="">All categories</option></select>
+        </label>
+        <div class="field-pair">
+          <label>From <input id="recordSearchFrom" type="date" /></label>
+          <label>To <input id="recordSearchTo" type="date" /></label>
+        </div>
+        <p class="panel-note" id="recordSearchStatus" aria-live="polite">Enter a search or filter to find expenses.</p>
+        <ul class="entries" id="recordSearchResults"></ul>
+      </section>
 
       <!-- Mobile-first date filter: the full calendar stays hidden until this button is tapped. -->
       <button class="date-filter-button" id="chooseDatesButton" type="button" aria-haspopup="dialog" aria-expanded="false">
@@ -461,7 +483,8 @@
 
       <p class="detail-meta" id="detailMeta"></p>
 
-      <button class="primary-button" id="editFromDetail" type="button">Edit this expense</button>
+      <button class="primary-button" id="repeatFromDetail" type="button">Repeat this expense</button>
+      <button class="secondary-button ghost" id="editFromDetail" type="button">Edit this expense</button>
       <button class="text-button danger center" id="deleteFromDetail" type="button">Delete</button>
     </div>
   </div>
@@ -476,6 +499,7 @@
 
       <section class="saved-purchases" aria-labelledby="savedPurchasesTitle">
         <h3 id="savedPurchasesTitle">Saved purchases</h3>
+        <div class="chips" id="frequentPurchases" aria-label="Frequently used purchases"></div>
         <select id="savedPurchaseSelect" aria-labelledby="savedPurchasesTitle">
           <option value="">No saved purchases yet</option>
         </select>
@@ -506,8 +530,13 @@
 
       <label>
         Item
-        <input id="itemInput" type="text" maxlength="60" placeholder="Chickenjoy 2pc, load, jeep fare" />
+        <input id="itemInput" type="text" maxlength="60" placeholder="Chickenjoy 2pc, load, jeep fare" autocomplete="off" />
       </label>
+
+      <div id="itemSuggestionsSection" hidden>
+        <span class="field-label" id="itemSuggestionsLabel">Suggestions</span>
+        <div class="chips" id="itemSuggestions"></div>
+      </div>
 
       <label>
         Description <em>(optional)</em>
@@ -537,6 +566,18 @@
         </label>
       </div>
 
+      <div class="recurring-controls">
+        <label>Repeat expense
+          <select id="recurringFrequency">
+            <option value="">Don't repeat</option>
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </label>
+        <button class="text-button" id="addRecurringExpense" type="button">Save recurring reminder</button>
+      </div>
       <button class="text-button" id="savePurchaseTemplate" type="button">Save these details for next time</button>
       <button class="primary-button" id="saveEntry" type="submit">Save expense</button>
       <button class="text-button danger" id="deleteEntry" type="button" hidden>Delete this entry</button>
@@ -642,6 +683,20 @@
         </select>
       </label>
 
+      <section class="settings-tools" aria-labelledby="backupTitle">
+        <h3 id="backupTitle">Expense backup</h3>
+        <p class="panel-note">Backs up expense records only. Photos, saved purchases, recurring reminders, profile and settings aren't included. Keep the file private.</p>
+        <button class="secondary-button ghost" id="downloadLedgerBackup" type="button">Download expense backup</button>
+        <button class="secondary-button ghost" id="chooseLedgerBackup" type="button">Merge expense backup</button>
+        <input id="ledgerBackupFile" type="file" accept=".json,application/json" hidden />
+      </section>
+      <section class="settings-tools" aria-labelledby="recurringTitle">
+        <h3 id="recurringTitle">Recurring expenses</h3>
+        <p class="panel-note">Reminders appear when the app is open. Notifications aren't guaranteed while it's closed.</p>
+        <button class="secondary-button ghost" id="enableRecurringNotifications" type="button">Enable notifications</button>
+        <div id="recurringSettingsList"></div>
+      </section>
+
       <!-- Device-aware installation guide and browser install prompt. -->
       <a class="settings-link-row" id="installAppLink" href="install.html">
         <span class="settings-link-icon" aria-hidden="true">
@@ -743,6 +798,8 @@
   <p class="sr-only" id="status" aria-live="polite">Saan Napunta? ready.</p>
   <script src="js/sync.js"></script>
   <script src="js/saved-purchases/storage.js"></script>
+  <script src="js/backup/ledger.js"></script>
+  <script src="js/recurring/schedule.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

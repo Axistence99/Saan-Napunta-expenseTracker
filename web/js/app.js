@@ -171,6 +171,8 @@ let selectedCategory = "food";
 let draftPhotos = [];
 let editingId = null;
 let entryDirty = false;
+let recurringDraftId = null;
+let lastRecurringNotificationDate = "";
 let view = { scope: "month", anchor: todayKey() };
 let ready = false;
 
@@ -1496,6 +1498,15 @@ $("editFromDetail").addEventListener("click", () => {
   openEntrySheet(id);
 });
 
+$("repeatFromDetail").addEventListener("click", () => {
+  const originalEntry = entries.find((entry) => entry.id === detailId && !entry.deleted);
+  if (!originalEntry || originalEntry.pending) return;
+
+  closeDetailSheet();
+  openEntrySheet();
+  applyPurchaseDetails(originalEntry);
+});
+
 $("deleteFromDetail").addEventListener("click", () => {
   const id = detailId;
   if (!id) return;
@@ -1631,6 +1642,87 @@ function savePurchaseTemplate() {
   }
 }
 
+function applyPurchaseDetails(purchase) {
+  $("amountInput").value = purchase.amount;
+  $("itemInput").value = purchase.item;
+  $("noteInput").value = purchase.note;
+  selectedCategory = purchase.category;
+  clearFieldErrors($("entryForm"));
+  renderChips();
+  refreshStepperState();
+  entryDirty = true;
+}
+
+function getFrequentPurchases() {
+  const purchasesByName = new Map();
+  liveEntries().forEach((entry) => {
+    if (!entry.item || entry.pending) return;
+    const key = `${entry.item.toLocaleLowerCase()}|${entry.category}`;
+    const existing = purchasesByName.get(key);
+    if (!existing) {
+      purchasesByName.set(key, { purchase: entry, count: 1 });
+      return;
+    }
+    existing.count += 1;
+    if (entry.date > existing.purchase.date ||
+        (entry.date === existing.purchase.date && entry.created > existing.purchase.created)) {
+      existing.purchase = entry;
+    }
+  });
+  return [...purchasesByName.values()]
+    .sort((first, second) => second.count - first.count)
+    .map((result) => result.purchase);
+}
+
+function addPurchaseButton(container, purchase) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "chip";
+  button.textContent = `${purchase.item} · ${money(purchase.amount)}`;
+  button.addEventListener("click", () => {
+    applyPurchaseDetails(purchase);
+    $("itemSuggestionsSection").hidden = true;
+  });
+  container.appendChild(button);
+}
+
+function renderFrequentPurchases() {
+  const container = $("frequentPurchases");
+  container.replaceChildren();
+  getFrequentPurchases().slice(0, 4).forEach((purchase) => {
+    addPurchaseButton(container, purchase);
+  });
+}
+
+function renderItemSuggestions() {
+  const container = $("itemSuggestions");
+  const section = $("itemSuggestionsSection");
+  const query = $("itemInput").value.trim().toLocaleLowerCase();
+  container.replaceChildren();
+  if (!query) {
+    section.hidden = true;
+    return;
+  }
+
+  let savedPurchases = [];
+  try {
+    savedPurchases = window.SaanSavedPurchases.list();
+  } catch (error) {
+    console.warn("Could not load saved purchases for suggestions", error);
+  }
+  const candidates = [...savedPurchases, ...getFrequentPurchases()];
+  const seenNames = new Set();
+  for (const purchase of candidates) {
+    const name = purchase.item.toLocaleLowerCase();
+    const key = `${name}|${purchase.category}`;
+    if (!name.includes(query) || seenNames.has(key)) continue;
+    seenNames.add(key);
+    addPurchaseButton(container, purchase);
+    if (seenNames.size === 5) break;
+  }
+  section.hidden = seenNames.size === 0;
+}
+
 function useSavedPurchase() {
   try {
     const selectedId = $("savedPurchaseSelect").value;
@@ -1641,14 +1733,7 @@ function useSavedPurchase() {
       return;
     }
 
-    $("amountInput").value = purchase.amount;
-    $("itemInput").value = purchase.item;
-    $("noteInput").value = purchase.note;
-    selectedCategory = purchase.category;
-    clearFieldErrors($("entryForm"));
-    renderChips();
-    refreshStepperState();
-    entryDirty = true;
+    applyPurchaseDetails(purchase);
   } catch (error) {
     toast("Could not read saved purchases on this device.", "error");
     console.error(error);
@@ -1694,14 +1779,20 @@ function openEntrySheet(id = null) {
 
   clearFieldErrors($("entryForm"));
   renderSavedPurchases();
+  renderFrequentPurchases();
+  $("itemSuggestionsSection").hidden = true;
   renderChips();
   renderQuickAmounts();
   refreshStepperState();
   renderPhotoStrip();
   entryDirty = false;
+  recurringDraftId = null;
+  $("recurringFrequency").value = "";
   $("entrySheet").hidden = false;
   pushAppLayer("entry");
-  setTimeout(() => $("amountInput").focus(), 60);
+  setTimeout(() => {
+    if ($("devBanner").hidden && !$("entrySheet").hidden) $("amountInput").focus();
+  }, 60);
 }
 
 /** Closes the editor after the caller has handled any unsaved-draft decision. */
@@ -1711,6 +1802,7 @@ function closeEntrySheet() {
   editingId = null;
   draftPhotos = [];
   entryDirty = false;
+  recurringDraftId = null;
 }
 
 /** Opens the theme-aware discard confirmation and moves focus to its safe action. */
@@ -1776,12 +1868,14 @@ async function commit(mutate, { success, failure }) {
     }
     if (success) toast(success, "ok");
     window.SaanSync?.notifyLocalChange();
+    return true;
   } catch (error) {
     entries = snapshot;
     invalidate();
     render({ allowSkeleton: false });
     toast(failure || "Could not save — storage is full or blocked.", "error");
     console.error(error);
+    return false;
   }
 }
 
@@ -1832,6 +1926,7 @@ $("entryForm").addEventListener("submit", (event) => {
   };
 
   const wasEditing = editingId;
+  const completedRecurringId = recurringDraftId;
   const photos = draftPhotos.slice();
   view = { ...view, anchor: payload.date };
   closeCommittedEntry();
@@ -1858,7 +1953,16 @@ $("entryForm").addEventListener("submit", (event) => {
         : `Recorded ${money(amount)}${merchant ? ` at ${merchant}` : ""}.`,
       failure: "Save failed — the entry was rolled back."
     }
-  );
+  ).then((saved) => {
+    if (!saved || !completedRecurringId) return;
+    try {
+      window.SaanRecurring.advance(completedRecurringId);
+      renderRecurringExpenses();
+    } catch (error) {
+      toast("Expense saved, but its reminder could not be updated.", "error");
+      console.error(error);
+    }
+  });
 });
 
 /** Photos live outside the ledger, so a quota failure must not cost the expense. */
@@ -1899,6 +2003,7 @@ function showDevelopmentNotice() {
 function dismissDevelopmentNotice() {
   $("devBanner").hidden = true;
   document.body.classList.remove("development-notice-open");
+  if (!$("entrySheet").hidden) $("amountInput").focus();
 }
 
 $("dismissDevBanner").addEventListener("click", dismissDevelopmentNotice);
@@ -1995,6 +2100,7 @@ $("savePurchaseTemplate").addEventListener("click", savePurchaseTemplate);
 $("removeSavedPurchase").addEventListener("click", removeSavedPurchase);
 
 $("addButton").addEventListener("click", () => openEntrySheet());
+$("itemInput").addEventListener("input", renderItemSuggestions);
 
 $("photoInput").addEventListener("change", async (event) => {
   const picked = [...event.target.files];
@@ -2219,6 +2325,8 @@ $("clearButton").addEventListener("click", () => {
     entries = liveEntries().map(tombstone);
     localStorage.removeItem(MEDIA_KEY);
     window.SaanSavedPurchases.clear();
+    window.SaanRecurring.clear();
+    renderRecurringExpenses();
     return null;
   }, { success: "All data erased.", failure: "Could not erase the data." });
 });
@@ -2520,11 +2628,69 @@ function closeCalendarModal() {
   $("chooseDatesButton").focus();
 }
 
+function populateRecordSearchCategories() {
+  const select = $("recordSearchCategory");
+  CATEGORIES.forEach((category) => {
+    const option = document.createElement("option");
+    option.value = category.id;
+    option.textContent = category.label;
+    select.appendChild(option);
+  });
+}
+
+function renderRecordSearch() {
+  const query = $("recordSearchInput").value.trim().toLocaleLowerCase();
+  const category = $("recordSearchCategory").value;
+  const fromDate = $("recordSearchFrom").value;
+  const toDate = $("recordSearchTo").value;
+  const results = $("recordSearchResults");
+  results.replaceChildren();
+
+  if (!query && !category && !fromDate && !toDate) {
+    $("recordSearchStatus").textContent = "Enter a search or filter to find expenses.";
+    return;
+  }
+  if (fromDate && toDate && fromDate > toDate) {
+    $("recordSearchStatus").textContent = "The start date must be before the end date.";
+    return;
+  }
+
+  const matches = liveEntries().filter((entry) => {
+    if (category && entry.category !== category) return false;
+    if (fromDate && entry.date < fromDate) return false;
+    if (toDate && entry.date > toDate) return false;
+    const searchableText = `${entry.item} ${entry.note} ${entry.merchant}`.toLocaleLowerCase();
+    return !query || searchableText.includes(query);
+  });
+  matches.sort((first, second) => second.date.localeCompare(first.date) || second.created - first.created);
+  $("recordSearchStatus").textContent = `${matches.length} ${matches.length === 1 ? "expense" : "expenses"} found.`;
+  matches.forEach((entry) => {
+    const row = document.createElement("li");
+    row.className = "row";
+    const button = document.createElement("button");
+    button.type = "button";
+    const title = entry.item || catById(entry.category).label;
+    button.innerHTML = `<span class="glyph">${icon(entry.category)}</span>
+      <span class="meta"><b>${escapeHtml(title)}</b><span>${escapeHtml(prettyDay(entry.date))}</span></span>
+      <span class="amount">${money(entry.amount)}</span>`;
+    button.addEventListener("click", () => openDetailSheet(entry.id));
+    row.appendChild(button);
+    results.appendChild(row);
+  });
+}
+
+populateRecordSearchCategories();
+["recordSearchInput", "recordSearchCategory", "recordSearchFrom", "recordSearchTo"].forEach((id) => {
+  $(id).addEventListener("input", renderRecordSearch);
+  $(id).addEventListener("change", renderRecordSearch);
+});
+
 /** Recalculates scoped analytics, the popup calendar and combined selected-date records. */
 function renderRecordsView() {
   if (!$("calendarGrid")) return;
   const analyticsRange = rangeFor(recordsAnalytics.scope, recordsAnalytics.anchor);
   const allEntries = liveEntries();
+  renderRecordSearch();
   const analyticsEntries = allEntries.filter((entry) => entry.date >= analyticsRange.start && entry.date <= analyticsRange.end);
   const analyticsTotal = analyticsEntries.reduce((sum, entry) => sum + entry.amount, 0);
   const averageDays = analyticsRange.isCurrent ? analyticsRange.elapsed : analyticsRange.totalDays;
@@ -3045,6 +3211,178 @@ function wireSync() {
   sync.init();
 }
 
+function downloadLedgerBackup() {
+  if (entries.some((entry) => entry.pending)) {
+    toast("Wait for the current expense to finish saving.", "error");
+    return;
+  }
+  const backup = window.SaanLedgerBackup.createBackup(entries.map(stripRuntimeFlags));
+  const file = new Blob([backup], { type: "application/json" });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `saan-napunta-expenses-${todayKey()}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function mergeLedgerBackup(event) {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) {
+    toast("Backup must be 10 MB or smaller.", "error");
+    return;
+  }
+  try {
+    const text = await file.text();
+    const imported = window.SaanLedgerBackup.parseBackup(text, normaliseEntry);
+    if (!confirm(`Merge ${imported.length} expense records? Newer versions win. Photos and settings aren't included.`)) return;
+    if (entries.some((entry) => entry.pending)) throw new Error("Wait for the current expense to finish saving.");
+    const merged = window.SaanLedgerBackup.mergeEntries(entries, imported);
+    const localPhotos = media.all();
+    const restored = merged.map((entry) => {
+      if (entry.deleted) return entry;
+      const photos = localPhotos[entry.id];
+      const photoCount = Array.isArray(photos) ? photos.filter(isPhoto).length : 0;
+      return { ...entry, photoCount: Math.min(MAX_PHOTOS, photoCount) };
+    });
+    localStorage.setItem(ENTRIES_KEY, JSON.stringify(restored.map(stripRuntimeFlags)));
+    entries = restored;
+    invalidate();
+    render({ allowSkeleton: false });
+    window.SaanSync?.notifyLocalChange();
+    toast("Expense backup merged.", "ok");
+  } catch (error) {
+    console.error(error);
+    toast(error.message || "Could not read this backup.", "error");
+  }
+}
+
+function addRecurringExpense() {
+  const item = cleanText($("itemInput").value, LIMITS.item);
+  const amount = validateAmount($("amountInput").value);
+  const frequency = $("recurringFrequency").value;
+  const dueDate = $("dateInput").value;
+  if (!item || amount.error || !frequency || !isValidIsoDay(dueDate)) {
+    toast("Enter an item and amount, then choose a repeat frequency and date.", "error");
+    return;
+  }
+  try {
+    window.SaanRecurring.add({ item, amount: amount.value, category: selectedCategory,
+      note: cleanText($("noteInput").value, LIMITS.note) }, frequency, dueDate);
+    $("recurringFrequency").value = "";
+    renderRecurringExpenses();
+    toast("Recurring reminder saved on this device.", "ok");
+  } catch (error) {
+    toast(error.message || "Could not save the reminder.", "error");
+  }
+}
+
+function renderRecurringExpenses() {
+  const dueList = $("dueExpenses");
+  const settingsList = $("recurringSettingsList");
+  dueList.replaceChildren();
+  settingsList.replaceChildren();
+  let recurring;
+  try {
+    recurring = window.SaanRecurring.list();
+  } catch (error) {
+    $("dueExpensesPanel").hidden = true;
+    console.error(error);
+    return;
+  }
+  const due = recurring.filter((item) => item.dueDate <= todayKey());
+  $("dueExpensesPanel").hidden = due.length === 0;
+  due.forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "recurring-row";
+    const label = document.createElement("span");
+    label.textContent = `${item.item} · ${money(item.amount)} · due ${item.dueDate}`;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "text-button";
+    button.textContent = "Review";
+    button.addEventListener("click", () => {
+      openEntrySheet();
+      applyPurchaseDetails(item);
+      recurringDraftId = item.id;
+    });
+    row.append(label, button);
+    dueList.appendChild(row);
+  });
+  recurring.forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "recurring-row";
+    const label = document.createElement("span");
+    label.textContent = `${item.item} · ${item.frequency} · next ${item.dueDate}`;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "text-button danger";
+    remove.textContent = "Remove";
+    remove.setAttribute("aria-label", `Remove recurring reminder for ${item.item}`);
+    remove.addEventListener("click", () => {
+      if (!confirm("Remove this recurring reminder? Recorded expenses won't be changed.")) return;
+      try {
+        window.SaanRecurring.remove(item.id);
+        renderRecurringExpenses();
+      } catch (error) {
+        toast("Could not remove the reminder.", "error");
+      }
+    });
+    row.append(label, remove);
+    settingsList.appendChild(row);
+  });
+}
+
+async function enableRecurringNotifications() {
+  if (!("Notification" in window)) {
+    toast("Notifications aren't supported in this browser.", "error");
+    return;
+  }
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      toast("Notifications are not enabled.");
+      return;
+    }
+    toast("Notifications enabled for reminders while the app is open.", "ok");
+    checkRecurringNotifications();
+  } catch (error) {
+    toast("Could not enable notifications in this browser.", "error");
+    console.warn(error);
+  }
+}
+
+function checkRecurringNotifications() {
+  renderRecurringExpenses();
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  if ($("dueExpensesPanel").hidden || lastRecurringNotificationDate === todayKey()) return;
+  lastRecurringNotificationDate = todayKey();
+  if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+    navigator.serviceWorker.ready.then((registration) => {
+      return registration.showNotification("Expense reminder", { body: "Open the app to review your recurring expenses." });
+    }).catch((error) => console.warn("Could not show reminder", error));
+    return;
+  }
+  try {
+    new Notification("Expense reminder", { body: "Open the app to review your recurring expenses." });
+  } catch (error) {
+    console.warn("Could not show reminder", error);
+  }
+}
+
+$("downloadLedgerBackup").addEventListener("click", downloadLedgerBackup);
+$("chooseLedgerBackup").addEventListener("click", () => $("ledgerBackupFile").click());
+$("ledgerBackupFile").addEventListener("change", mergeLedgerBackup);
+$("addRecurringExpense").addEventListener("click", addRecurringExpense);
+$("enableRecurringNotifications").addEventListener("click", enableRecurringNotifications);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && ready) checkRecurringNotifications();
+});
+
 /* ============================================================
    PWA launch routes and offline shell
    ============================================================ */
@@ -3122,6 +3460,8 @@ function registerServiceWorker() {
     registerServiceWorker();
     updateInstallLinkVisibility();
     showDevelopmentNotice();
+    checkRecurringNotifications();
+    setInterval(checkRecurringNotifications, 60000);
   }, 260);
 })();
 

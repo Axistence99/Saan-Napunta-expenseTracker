@@ -3472,3 +3472,13 @@ body[data-theme="gradient"] .developer-avatar {
   outline-offset: 3px;
 }
 body[data-theme="light"] .saved-purchase-actions .danger { color: #a52a29; }
+
+.record-search { display: flex; flex-direction: column; gap: 12px; }
+.record-search h2 { margin: 0; font-size: 1rem; }
+#itemSuggestionsSection { display: flex; flex-direction: column; gap: 8px; }
+
+.settings-tools, .recurring-controls, .recurring-panel { display: flex; flex-direction: column; gap: 10px; }
+.settings-tools h3, .recurring-panel h2 { margin: 0; font-size: 1rem; }
+.recurring-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 0; }
+.recurring-row span { min-width: 0; overflow-wrap: anywhere; }
+.recurring-row button { min-height: 44px; }

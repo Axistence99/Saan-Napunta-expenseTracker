@@ -14,6 +14,10 @@ You can:
 
 - Add, edit, inspect, and delete expenses
 - Save purchase details on this device and reuse them for a new expense
+- Repeat a previous expense and choose suggested or frequent items
+- Search expenses by item, description, category, and date
+- Download and merge a JSON expense-record backup
+- Set recurring expense reminders and review them before recording
 - Record amount, category, item, description, date, and spending time
 - Attach up to three local receipt photos
 - Use nine quick categories: Food, Transport, Bills, Load/Data, Groceries, School, Health, Fun, and Other
@@ -149,11 +153,12 @@ The generated debug APK is for trusted testing only. Don't publish it to Google 
 ## Common gotchas
 
 - **Browser data is origin-specific.** Moving to a custom domain won't automatically transfer local expenses or photos.
-- **Clearing browser site data deletes local records.** Real backup and restore are still planned.
+- **Clearing browser site data deletes local records.** The JSON backup covers expense records and deletion tombstones, not photos, saved purchases, recurring reminders, profiles, or settings.
 - **Installed PWAs update when opened online.** Offline launches use the last cached version.
 - **The Android prototype and PWA are different builds.** Web pushes don't update a native APK.
 - **Firebase browser configuration is not authorization.** Firestore rules and authentication protect cloud data.
-- **Receipt photos and saved purchases stay local.** They aren't included in the current cloud sync format.
+- **Receipt photos, saved purchases, and recurring reminders stay local.** They aren't included in the current cloud sync format.
+- **Recurring notifications need permission and an open app.** Browsers may not deliver them while the app is closed.
 
 ## Documentation
 
