@@ -471,7 +471,6 @@ select option { color: #111; }
 }
 .text-button.danger { color: var(--danger); }
 
-.development-warning { margin: 6px 0 0; font-size: 0.78rem; text-align: center; color: var(--gold); }
 .privacy-note, .credit, .panel-note { margin: 0; font-size: 0.74rem; text-align: center; color: var(--muted); }
 .panel-note { text-align: left; }
 .credit { opacity: 0.6; }
